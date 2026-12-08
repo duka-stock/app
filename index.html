@@ -124,6 +124,23 @@ textarea { min-height: 190px; resize: vertical; }
     await probe('4. Bibliothèque supabase (getSession)', async function () {
       var r = await sb.auth.getSession(); return r.error ? 'erreur ' + r.error.message : 'pas de session';
     });
+    var bad = JSON.stringify({ email: 'diag@example.invalid', password: 'wrongpass' });
+    await probe('5. POST avec tous les en-têtes de la bibliothèque', async function () {
+      var r = await fetch(base + '/token?grant_type=password', { method: 'POST', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'X-Client-Info': 'diag', 'X-Supabase-Api-Version': '2024-01-01', 'Content-Type': 'application/json;charset=UTF-8' }, body: bad });
+      return r.status + ' ' + (await r.text()).slice(0, 90);
+    });
+    await probe('6. POST sans Authorization', async function () {
+      var r = await fetch(base + '/token?grant_type=password', { method: 'POST', headers: { apikey: SB_KEY, 'X-Client-Info': 'diag', 'X-Supabase-Api-Version': '2024-01-01', 'Content-Type': 'application/json;charset=UTF-8' }, body: bad });
+      return r.status + ' ' + (await r.text()).slice(0, 90);
+    });
+    await probe('7. POST avec Authorization seul', async function () {
+      var r = await fetch(base + '/token?grant_type=password', { method: 'POST', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' }, body: bad });
+      return r.status + ' ' + (await r.text()).slice(0, 90);
+    });
+    await probe('8. Bibliothèque : connexion de test', async function () {
+      var r = await sb.auth.signInWithPassword({ email: 'diag@example.invalid', password: 'wrongpass' });
+      return r.error ? r.error.name + ' / ' + r.error.message : 'inattendu';
+    });
     return out.join('\n');
   }
 
