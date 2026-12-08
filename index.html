@@ -1,0 +1,505 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Duka Stock</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+:root {
+  --bg: #f2f5f7; --surface: #ffffff; --fg: #12202b; --muted: #566775; --line: #d9e1e7;
+  --accent: #0f766e; --accent-fg: #ffffff;
+  --good: #166534; --good-soft: #dcf3e3; --warn: #9a4a06; --warn-soft: #fdecd3; --bad: #b42318; --bad-soft: #fde4e1;
+  --font-display: "Space Grotesk", system-ui, sans-serif; --font-body: "Inter", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0e171d; --surface: #16222b; --fg: #e6edf2; --muted: #93a6b3; --line: #2a3b47;
+    --accent: #3dbdb0; --accent-fg: #06201d;
+    --good: #6fd195; --good-soft: #14341f; --warn: #f0b36a; --warn-soft: #3b2810; --bad: #f4948a; --bad-soft: #3d1a17;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.5 var(--font-body);
+  padding: 20px max(16px, env(safe-area-inset-right, 0px)) 40px max(16px, env(safe-area-inset-left, 0px)); }
+h1, h2 { font-family: var(--font-display); margin: 0; text-wrap: balance; }
+h1 { font-size: 1.5rem; } h2 { font-size: 1.1rem; }
+p { margin: 0; }
+.wrap { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+.center { text-align: center; color: var(--muted); padding: 60px 0; }
+header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; }
+header .sub { color: var(--muted); font-size: 0.85rem; text-transform: capitalize; }
+nav { display: flex; gap: 4px; overflow-x: auto; border-bottom: 1px solid var(--line); }
+nav button { font: inherit; font-weight: 500; color: var(--muted); background: none; border: 0; border-bottom: 3px solid transparent; padding: 10px 14px; cursor: pointer; white-space: nowrap; }
+nav button[aria-selected="true"] { color: var(--fg); border-bottom-color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.panel { display: flex; flex-direction: column; gap: 18px; }
+.banner { padding: 10px 12px; border-radius: 6px; font-size: 0.9rem; background: var(--good-soft); color: var(--good); }
+.banner.warn { background: var(--warn-soft); color: var(--warn); }
+.banner.bad { background: var(--bad-soft); color: var(--bad); }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.tile { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 14px; min-width: 0; }
+.tile .k { color: var(--muted); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; }
+.tile .v { font-family: var(--font-display); font-size: 1.45rem; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 4px; overflow-wrap: anywhere; }
+.tile.hl .v { color: var(--accent); } .tile.bad .v { color: var(--bad); }
+.box { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; }
+.scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; min-width: 520px; font-variant-numeric: tabular-nums; }
+th { text-align: left; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+td { padding: 9px 10px; border-bottom: 1px solid var(--line); }
+tr:last-child td { border-bottom: 0; }
+.num { text-align: right; } th.num { text-align: right; }
+.pill { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; white-space: nowrap; }
+.pill.good { background: var(--good-soft); color: var(--good); } .pill.warn { background: var(--warn-soft); color: var(--warn); } .pill.bad { background: var(--bad-soft); color: var(--bad); }
+.list { list-style: none; margin: 0; padding: 0; }
+.list li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 12px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.list li:last-child { border-bottom: 0; }
+.sub { color: var(--muted); font-size: 0.85rem; }
+.empty { color: var(--muted); }
+.form { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; align-items: end; }
+.field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.field label { font-size: 0.8rem; color: var(--muted); font-weight: 500; }
+input, select, textarea { font: inherit; font-size: 16px; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 9px 10px; width: 100%; min-width: 0; }
+textarea { min-height: 190px; resize: vertical; }
+.btn { font: inherit; font-weight: 600; cursor: pointer; border-radius: 6px; padding: 10px 16px; background: var(--accent); color: var(--accent-fg); border: 1px solid var(--accent); }
+.btn.ghost { background: transparent; color: var(--fg); border-color: var(--line); }
+.btn.small { padding: 6px 10px; font-size: 0.85rem; }
+.btn:disabled { opacity: 0.5; cursor: default; }
+.link { background: none; border: 0; color: var(--accent); font: inherit; cursor: pointer; padding: 0; text-decoration: underline; }
+.total { display: flex; justify-content: space-between; align-items: baseline; font-family: var(--font-display); font-size: 1.25rem; font-weight: 700; }
+.msg { font-size: 0.9rem; min-height: 1.3em; } .msg.ok { color: var(--good); } .msg.err { color: var(--bad); }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.pay { display: flex; gap: 8px; align-items: center; } .pay input { width: 110px; }
+.auth { max-width: 400px; margin: 40px auto 0; }
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><div class="center">Chargement…</div></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(function () {
+  var SB_URL = 'https://gfibvmjkmsetlymahspb.supabase.co';
+  var SB_KEY = 'sb_publishable_zOjQaUKoDi_IrEqqcqKACQ_7ozWSzr6';
+
+  if (!window.supabase) {
+    document.getElementById('app').innerHTML = '<div class="center">Impossible de charger l\'application. Vérifie ta connexion internet et recharge la page.</div>';
+    return;
+  }
+  var sb = window.supabase.createClient(SB_URL, SB_KEY);
+
+  var $ = function (s) { return document.querySelector(s); };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var fmt = function (n) { return Number(n || 0).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' $'; };
+  var sum = function (a, f) { return a.reduce(function (t, x) { return t + f(x); }, 0); };
+  var num = function (v) { return parseFloat(String(v).replace(',', '.')); };
+  var r2 = function (n) { return Math.round(n * 100) / 100; };
+
+  var S = {
+    loading: true, user: null, commerce: null, role: null,
+    products: [], clients: [], debts: [], recent: [], lines: [], report: null,
+    tab: 'dash', cart: [], draft: { pid: '', qty: '1', client: '', paid: '' },
+    auth: { email: '', password: '' }, authMode: 'login', msg: {}, busy: false
+  };
+
+  function tr(m) {
+    m = String(m || '');
+    if (/Invalid login/i.test(m)) return 'E-mail ou mot de passe incorrect.';
+    if (/not confirmed/i.test(m)) return 'Confirme d\'abord ton e-mail avec le lien reçu.';
+    if (/already registered/i.test(m)) return 'Un compte existe déjà avec cet e-mail.';
+    if (/rate limit/i.test(m)) return 'Trop de tentatives. Attends quelques minutes.';
+    if (/Failed to fetch|NetworkError/i.test(m)) return 'Pas de connexion internet. Réessaie.';
+    if (/row-level security|permission denied/i.test(m)) return 'Tu n\'as pas le droit de faire cette action.';
+    return m;
+  }
+  function setMsg(k, t, text) { S.msg[k] = { t: t, text: text }; }
+  function msgHtml(k) { var m = S.msg[k]; return '<div class="msg ' + (m ? m.t : '') + '" role="status">' + (m ? esc(m.text) : '') + '</div>'; }
+
+  async function act(key, fn) {
+    if (S.busy) return;
+    S.busy = true;
+    try { await fn(); } catch (err) { setMsg(key, 'err', tr(err && err.message ? err.message : err)); }
+    S.busy = false;
+    render();
+  }
+
+  /* ---------- Données ---------- */
+  function isOwner() { return S.role === 'proprietaire'; }
+  function expired() { return daysLeft() < 0; }
+  function daysLeft() {
+    if (!S.commerce) return 0;
+    return Math.ceil((new Date(S.commerce.abonnement_jusqua + 'T23:59:59') - new Date()) / 86400000);
+  }
+
+  async function loadCommerce() {
+    var r = await sb.from('membres').select('role, commerces(id, nom, type, abonnement_jusqua)').eq('user_id', S.user.id).limit(1);
+    if (r.error) throw r.error;
+    if (!r.data.length) { S.commerce = null; S.role = null; return; }
+    S.commerce = r.data[0].commerces;
+    S.role = r.data[0].role;
+    await refresh();
+  }
+
+  async function refresh() {
+    var cid = S.commerce.id;
+    var t0 = new Date(); t0.setHours(0, 0, 0, 0);
+    var res = await Promise.all([
+      sb.from('produits').select('*').eq('commerce_id', cid).eq('actif', true).order('nom'),
+      sb.from('clients').select('id, nom').eq('commerce_id', cid).order('nom'),
+      sb.from('dettes_clients').select('client_id, nom, solde').eq('commerce_id', cid).gt('solde', 0).order('solde', { ascending: false }),
+      sb.from('ventes').select('id, total, montant_recu, benefice, cree_le, clients(nom)').eq('commerce_id', cid).order('cree_le', { ascending: false }).limit(8),
+      sb.from('vente_lignes').select('nom, quantite, prix_achat, prix_vente, ventes!inner(commerce_id, cree_le)').eq('ventes.commerce_id', cid).gte('ventes.cree_le', t0.toISOString()),
+      sb.rpc('rapport_jour', { p_commerce: cid })
+    ]);
+    for (var i = 0; i < res.length; i++) if (res[i].error) throw res[i].error;
+    S.products = res[0].data; S.clients = res[1].data; S.debts = res[2].data;
+    S.recent = res[3].data; S.lines = res[4].data; S.report = res[5].data;
+  }
+
+  /* ---------- Écrans ---------- */
+  function authHtml() {
+    var signup = S.authMode === 'signup';
+    return '<form class="box auth" data-form="auth">' +
+      '<h1>Duka Stock</h1><p class="sub">Stock, ventes, bénéfices et dettes de ton commerce.</p>' +
+      '<div class="field"><label for="a-email">E-mail</label><input id="a-email" data-auth="email" type="email" autocomplete="email" inputmode="email" value="' + esc(S.auth.email) + '" required></div>' +
+      '<div class="field"><label for="a-pw">Mot de passe (6 caractères minimum)</label><input id="a-pw" data-auth="password" type="password" autocomplete="' + (signup ? 'new-password' : 'current-password') + '" required></div>' +
+      '<button class="btn" type="submit">' + (signup ? 'Créer mon compte' : 'Se connecter') + '</button>' +
+      msgHtml('auth') +
+      '<p class="sub">' + (signup ? 'Tu as déjà un compte ? ' : 'Pas encore de compte ? ') +
+      '<button class="link" type="button" data-action="authmode">' + (signup ? 'Se connecter' : 'Créer un compte') + '</button></p></form>';
+  }
+
+  function onboardHtml() {
+    return '<form class="box auth" data-form="onboard"><h1>Ton commerce</h1><p class="sub">Donne un nom à ton commerce pour commencer. Tu as 14 jours d\'essai.</p>' +
+      '<div class="field"><label for="o-nom">Nom du commerce</label><input id="o-nom" name="nom" required></div>' +
+      '<div class="field"><label for="o-type">Type</label><select id="o-type" name="type">' +
+      '<option value="boutique">Boutique</option><option value="supermarche">Supermarché</option><option value="pharmacie">Pharmacie</option><option value="grossiste">Grossiste</option></select></div>' +
+      '<button class="btn" type="submit">Créer mon commerce</button>' + msgHtml('onboard') +
+      '<button class="link" type="button" data-action="logout">Se déconnecter</button></form>';
+  }
+
+  function bannerHtml() {
+    var d = daysLeft();
+    var fin = S.commerce.abonnement_jusqua.split('-').reverse().join('/');
+    if (d < 0) return '<div class="banner bad">Abonnement expiré le ' + fin + ' : tu peux consulter tes données mais plus enregistrer de ventes. Le paiement par Mobile Money arrive bientôt.</div>';
+    if (d <= 5) return '<div class="banner warn">Ton abonnement se termine dans ' + d + ' jour(s), le ' + fin + '.</div>';
+    return '<div class="banner">Abonnement actif jusqu\'au ' + fin + '.</div>';
+  }
+
+  function status(p) {
+    if (p.stock <= 0) return ['bad', 'Rupture'];
+    if (p.stock <= p.seuil) return ['warn', 'Stock bas'];
+    return ['good', 'Disponible'];
+  }
+  function alerts() { return S.products.filter(function (p) { return p.stock <= p.seuil; }).sort(function (a, b) { return a.stock - b.stock; }); }
+
+  function dashHtml() {
+    var rp = S.report || {};
+    var al = alerts();
+    var dt = sum(S.debts, function (x) { return Number(x.solde); });
+    return '<div class="tiles">' +
+      '<div class="tile"><div class="k">Ventes du jour</div><div class="v">' + fmt(rp.chiffre_affaires) + '</div></div>' +
+      '<div class="tile hl"><div class="k">Bénéfice du jour</div><div class="v">' + fmt(rp.benefice) + '</div></div>' +
+      '<div class="tile bad"><div class="k">Dettes clients</div><div class="v">' + fmt(dt) + '</div></div>' +
+      '<div class="tile"><div class="k">À réapprovisionner</div><div class="v">' + al.length + '</div></div></div>' +
+      '<div class="cols"><div class="box"><h2>Alertes de stock</h2>' +
+      (al.length ? '<ul class="list">' + al.map(function (p) {
+        var s = status(p);
+        return '<li><span>' + esc(p.nom) + '<div class="sub">Reste ' + p.stock + ' · seuil ' + p.seuil + '</div></span><span class="pill ' + s[0] + '">' + s[1] + '</span></li>';
+      }).join('') + '</ul>' : '<p class="empty">Aucun produit sous le seuil.</p>') + '</div>' +
+      '<div class="box"><h2>Dernières ventes</h2>' +
+      (S.recent.length ? '<ul class="list">' + S.recent.map(function (v) {
+        var reste = Number(v.total) - Number(v.montant_recu);
+        var dte = new Date(v.cree_le).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+        return '<li><span>' + esc(v.clients ? v.clients.nom : 'Client comptoir') + '<div class="sub">' + dte + '</div></span><span>' + fmt(v.total) +
+          (reste > 0.004 ? ' <span class="pill warn">dette ' + fmt(reste) + '</span>' : '') + '</span></li>';
+      }).join('') + '</ul>' : '<p class="empty">Aucune vente pour le moment.</p>') + '</div></div>' + msgHtml('dash');
+  }
+
+  function caisseHtml() {
+    var avail = S.products.filter(function (p) { return p.stock > 0; });
+    var dr = S.draft;
+    if (!avail.some(function (p) { return p.id === dr.pid; })) dr.pid = avail.length ? avail[0].id : '';
+    var total = r2(sum(S.cart, function (i) { return i.vente * i.qty; }));
+    return '<div class="cols"><div class="box"><h2>Ajouter un article</h2>' +
+      '<div class="field"><label for="f-pid">Produit</label><select id="f-pid" data-draft="pid">' +
+      avail.map(function (p) { return '<option value="' + p.id + '"' + (p.id === dr.pid ? ' selected' : '') + '>' + esc(p.nom) + ' · ' + fmt(p.prix_vente) + ' · stock ' + p.stock + '</option>'; }).join('') + '</select></div>' +
+      '<div class="field"><label for="f-qty">Quantité</label><input id="f-qty" data-draft="qty" type="number" min="1" step="1" inputmode="numeric" value="' + esc(dr.qty) + '"></div>' +
+      '<div class="row"><button class="btn" type="button" data-action="addcart"' + (avail.length ? '' : ' disabled') + '>Ajouter à la vente</button></div></div>' +
+      '<div class="box"><h2>Vente en cours</h2>' +
+      (S.cart.length ? '<div class="scroll"><table style="min-width:360px"><thead><tr><th>Article</th><th class="num">Qté</th><th class="num">Sous-total</th><th></th></tr></thead><tbody>' +
+        S.cart.map(function (i, k) {
+          return '<tr><td>' + esc(i.nom) + '</td><td class="num">' + i.qty + '</td><td class="num">' + fmt(i.vente * i.qty) + '</td><td class="num"><button class="btn ghost small" type="button" data-action="rmcart" data-i="' + k + '">Retirer</button></td></tr>';
+        }).join('') + '</tbody></table></div>' : '<p class="empty">Aucun article. Ajoute un produit pour commencer.</p>') +
+      '<div class="total"><span>Total</span><span>' + fmt(total) + '</span></div>' +
+      '<div class="form"><div class="field"><label for="f-client">Client (obligatoire si dette)</label><input id="f-client" data-draft="client" list="clients" autocomplete="off" value="' + esc(dr.client) + '" placeholder="Nom du client">' +
+      '<datalist id="clients">' + S.clients.map(function (c) { return '<option value="' + esc(c.nom) + '">'; }).join('') + '</datalist></div>' +
+      '<div class="field"><label for="f-paid">Montant reçu ($)</label><input id="f-paid" data-draft="paid" inputmode="decimal" value="' + esc(dr.paid) + '" placeholder="Vide = payé en entier"></div></div>' +
+      '<div class="row"><button class="btn" type="button" data-action="sell"' + (S.cart.length && !expired() ? '' : ' disabled') + '>Valider la vente</button></div>' +
+      (expired() ? '<div class="msg err">Abonnement expiré : les ventes sont bloquées.</div>' : '') + msgHtml('caisse') + '</div></div>';
+  }
+
+  function stockHtml() {
+    var prods = S.products;
+    var forms = isOwner() ?
+      '<div class="cols"><form class="box" data-form="addprod"><h2>Nouveau produit</h2><div class="form">' +
+      '<div class="field"><label for="n-nom">Nom</label><input id="n-nom" name="nom" required></div>' +
+      '<div class="field"><label for="n-cat">Catégorie</label><input id="n-cat" name="cat" placeholder="Épicerie, Pharmacie…"></div>' +
+      '<div class="field"><label for="n-achat">Prix d\'achat ($)</label><input id="n-achat" name="achat" inputmode="decimal" required></div>' +
+      '<div class="field"><label for="n-vente">Prix de vente ($)</label><input id="n-vente" name="vente" inputmode="decimal" required></div>' +
+      '<div class="field"><label for="n-stock">Stock actuel</label><input id="n-stock" name="stock" inputmode="numeric" value="0"></div>' +
+      '<div class="field"><label for="n-seuil">Seuil d\'alerte</label><input id="n-seuil" name="seuil" inputmode="numeric" value="5"></div></div>' +
+      '<div class="row"><button class="btn" type="submit">Ajouter le produit</button></div></form>' +
+      '<form class="box" data-form="restock"><h2>Réapprovisionner</h2><div class="field"><label for="r-pid">Produit</label><select id="r-pid" name="pid">' +
+      prods.map(function (p) { return '<option value="' + p.id + '">' + esc(p.nom) + ' · stock ' + p.stock + '</option>'; }).join('') + '</select></div><div class="form">' +
+      '<div class="field"><label for="r-qty">Quantité reçue</label><input id="r-qty" name="qty" inputmode="numeric" required></div>' +
+      '<div class="field"><label for="r-achat">Nouveau prix d\'achat ($, facultatif)</label><input id="r-achat" name="achat" inputmode="decimal"></div></div>' +
+      '<div class="row"><button class="btn" type="submit">Enregistrer l\'entrée</button></div></form></div>' :
+      '<div class="banner warn">Seul le propriétaire peut ajouter des produits et enregistrer des entrées de stock.</div>';
+    return forms + msgHtml('stock') +
+      '<div class="box"><h2>Produits en stock</h2><div class="scroll"><table><thead><tr><th>Produit</th><th>Catégorie</th><th class="num">Achat</th><th class="num">Vente</th><th class="num">Marge</th><th class="num">Stock</th><th class="num">Seuil</th><th>État</th></tr></thead><tbody>' +
+      (prods.length ? prods.map(function (p) {
+        var s = status(p);
+        var m = p.prix_vente > 0 ? Math.round((p.prix_vente - p.prix_achat) / p.prix_vente * 100) : 0;
+        return '<tr><td>' + esc(p.nom) + '</td><td>' + esc(p.categorie || '') + '</td><td class="num">' + fmt(p.prix_achat) + '</td><td class="num">' + fmt(p.prix_vente) + '</td><td class="num">' + m + ' %</td><td class="num">' + p.stock + '</td><td class="num">' + p.seuil + '</td><td><span class="pill ' + s[0] + '">' + s[1] + '</span></td></tr>';
+      }).join('') : '<tr><td colspan="8" class="empty">Aucun produit. Ajoute le premier ci-dessus.</td></tr>') + '</tbody></table></div></div>';
+  }
+
+  function dettesHtml() {
+    var total = sum(S.debts, function (x) { return Number(x.solde); });
+    return '<div class="tiles"><div class="tile bad"><div class="k">Total à recouvrer</div><div class="v">' + fmt(total) + '</div></div>' +
+      '<div class="tile"><div class="k">Clients concernés</div><div class="v">' + S.debts.length + '</div></div></div>' +
+      '<div class="box"><h2>Dettes des clients</h2>' +
+      (S.debts.length ? '<ul class="list">' + S.debts.map(function (x) {
+        return '<li><span><strong>' + esc(x.nom) + '</strong><div class="sub">Doit ' + fmt(x.solde) + '</div></span>' +
+          '<form class="pay" data-form="pay"><input type="hidden" name="client" value="' + x.client_id + '"><input type="hidden" name="solde" value="' + x.solde + '">' +
+          '<input name="montant" inputmode="decimal" placeholder="Tout" aria-label="Montant payé par ' + esc(x.nom) + '"><button class="btn small" type="submit">Encaisser</button></form></li>';
+      }).join('') + '</ul>' : '<p class="empty">Aucun client ne te doit d\'argent.</p>') + msgHtml('dettes') + '</div>';
+  }
+
+  function reportText() {
+    var rp = S.report || {};
+    var al = alerts();
+    var dt = sum(S.debts, function (x) { return Number(x.solde); });
+    var d = new Date().toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    return 'Rapport du ' + d + ' · ' + S.commerce.nom + '\n' +
+      'Ventes : ' + (rp.nb_ventes || 0) + '\n' +
+      'Chiffre d\'affaires : ' + fmt(rp.chiffre_affaires) + '\n' +
+      'Bénéfice : ' + fmt(rp.benefice) + '\n' +
+      'Argent encaissé : ' + fmt(rp.encaisse) + '\n' +
+      'Nouvelles dettes : ' + fmt(rp.nouvelles_dettes) + '\n' +
+      'Dettes totales à recouvrer : ' + fmt(dt) + '\n' +
+      'À réapprovisionner : ' + (al.length ? al.map(function (p) { return p.nom + ' (' + p.stock + ')'; }).join(', ') : 'rien');
+  }
+
+  function rapportHtml() {
+    var rp = S.report || {};
+    var agg = {};
+    S.lines.forEach(function (l) {
+      var a = agg[l.nom] || (agg[l.nom] = { nom: l.nom, qty: 0, ben: 0 });
+      a.qty += l.quantite; a.ben += (l.prix_vente - l.prix_achat) * l.quantite;
+    });
+    var top = Object.keys(agg).map(function (k) { return agg[k]; }).sort(function (a, b) { return b.ben - a.ben; }).slice(0, 5);
+    return '<div class="tiles">' +
+      '<div class="tile"><div class="k">Ventes</div><div class="v">' + (rp.nb_ventes || 0) + '</div></div>' +
+      '<div class="tile"><div class="k">Chiffre d\'affaires</div><div class="v">' + fmt(rp.chiffre_affaires) + '</div></div>' +
+      '<div class="tile hl"><div class="k">Bénéfice</div><div class="v">' + fmt(rp.benefice) + '</div></div>' +
+      '<div class="tile"><div class="k">Encaissé</div><div class="v">' + fmt(rp.encaisse) + '</div></div></div>' +
+      '<div class="cols"><div class="box"><h2>Produits les plus rentables</h2>' +
+      (top.length ? '<div class="scroll"><table style="min-width:340px"><thead><tr><th>Produit</th><th class="num">Qté</th><th class="num">Bénéfice</th></tr></thead><tbody>' +
+        top.map(function (a) { return '<tr><td>' + esc(a.nom) + '</td><td class="num">' + a.qty + '</td><td class="num">' + fmt(a.ben) + '</td></tr>'; }).join('') + '</tbody></table></div>' : '<p class="empty">Aucune vente aujourd\'hui.</p>') + '</div>' +
+      '<div class="box"><h2>Message à envoyer</h2><textarea id="rapport-text" readonly aria-label="Texte du rapport">' + esc(reportText()) + '</textarea>' +
+      '<div class="row"><button class="btn" type="button" data-action="copy">Copier le rapport</button></div>' + msgHtml('rapport') + '</div></div>';
+  }
+
+  function appHtml() {
+    var tabs = [['dash', 'Tableau de bord'], ['caisse', 'Vente'], ['stock', 'Stock'], ['dettes', 'Dettes'], ['rapport', 'Rapport du jour']];
+    var body = { dash: dashHtml, caisse: caisseHtml, stock: stockHtml, dettes: dettesHtml, rapport: rapportHtml }[S.tab]();
+    return '<header><div><h1>' + esc(S.commerce.nom) + '</h1><div class="sub">' + new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + '</div></div>' +
+      '<div class="row"><button class="btn ghost small" type="button" data-action="refresh">Actualiser</button><button class="btn ghost small" type="button" data-action="logout">Déconnexion</button></div></header>' +
+      bannerHtml() +
+      '<nav role="tablist">' + tabs.map(function (t) { return '<button role="tab" type="button" data-action="tab" data-tab="' + t[0] + '" aria-selected="' + (S.tab === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</nav>' +
+      '<section class="panel">' + body + '</section>';
+  }
+
+  function render() {
+    var app = $('#app');
+    if (S.loading) { app.innerHTML = '<div class="center">Chargement…</div>'; return; }
+    if (!S.user) app.innerHTML = authHtml();
+    else if (!S.commerce) app.innerHTML = onboardHtml();
+    else app.innerHTML = appHtml();
+  }
+
+  /* ---------- Actions ---------- */
+  document.addEventListener('input', function (e) {
+    var t = e.target;
+    if (!t.getAttribute) return;
+    var d = t.getAttribute('data-draft'), a = t.getAttribute('data-auth');
+    if (d) S.draft[d] = t.value;
+    if (a) S.auth[a] = t.value;
+  });
+
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-action]');
+    if (!b) return;
+    var a = b.dataset.action;
+    if (a === 'tab') { S.tab = b.dataset.tab; render(); return; }
+    if (a === 'authmode') { S.authMode = S.authMode === 'login' ? 'signup' : 'login'; S.msg.auth = null; render(); return; }
+    if (a === 'logout') {
+      act('auth', async function () {
+        await sb.auth.signOut();
+        S.user = null; S.commerce = null; S.role = null; S.cart = []; S.msg = {}; S.auth.password = '';
+      });
+      return;
+    }
+    if (a === 'refresh') { act('dash', async function () { await refresh(); setMsg('dash', 'ok', 'Données actualisées.'); }); return; }
+    if (a === 'rmcart') { S.cart.splice(parseInt(b.dataset.i, 10), 1); S.msg.caisse = null; render(); return; }
+    if (a === 'addcart') {
+      var p = S.products.filter(function (x) { return x.id === S.draft.pid; })[0];
+      var q = parseInt(S.draft.qty, 10);
+      if (!p) return;
+      if (!(q > 0)) { setMsg('caisse', 'err', 'Entre une quantité d\'au moins 1.'); render(); return; }
+      var deja = sum(S.cart.filter(function (i) { return i.id === p.id; }), function (i) { return i.qty; });
+      if (deja + q > p.stock) { setMsg('caisse', 'err', 'Stock insuffisant pour ' + p.nom + ' : il en reste ' + p.stock + '.'); render(); return; }
+      var ex = S.cart.filter(function (i) { return i.id === p.id; })[0];
+      if (ex) ex.qty += q; else S.cart.push({ id: p.id, nom: p.nom, qty: q, vente: Number(p.prix_vente) });
+      S.draft.qty = '1'; S.msg.caisse = null; render(); return;
+    }
+    if (a === 'sell') {
+      act('caisse', async function () {
+        var total = r2(sum(S.cart, function (i) { return i.vente * i.qty; }));
+        var paye = String(S.draft.paid).trim() === '' ? total : r2(num(S.draft.paid));
+        var name = S.draft.client.trim();
+        if (isNaN(paye) || paye < 0) throw new Error('Le montant reçu n\'est pas valide.');
+        if (paye > total) throw new Error('Le montant reçu dépasse le total de la vente.');
+        if (paye < total && !name) throw new Error('Entre le nom du client pour enregistrer la dette.');
+        var clientId = null;
+        if (name) {
+          var c = S.clients.filter(function (x) { return x.nom.toLowerCase() === name.toLowerCase(); })[0];
+          if (!c) {
+            var ins = await sb.from('clients').insert({ commerce_id: S.commerce.id, nom: name }).select('id, nom').single();
+            if (ins.error) throw ins.error;
+            c = ins.data;
+          }
+          clientId = c.id;
+        }
+        var r = await sb.rpc('enregistrer_vente', {
+          p_commerce: S.commerce.id, p_client: clientId, p_recu: paye,
+          p_lignes: S.cart.map(function (i) { return { produit_id: i.id, quantite: i.qty }; })
+        });
+        if (r.error) throw r.error;
+        S.cart = []; S.draft.paid = ''; S.draft.client = '';
+        await refresh();
+        setMsg('caisse', 'ok', 'Vente enregistrée : ' + fmt(total) + (paye < total ? ' · dette de ' + fmt(total - paye) + ' notée.' : '.'));
+      });
+      return;
+    }
+    if (a === 'copy') {
+      var ta = $('#rapport-text');
+      var done = function (ok) { var el = document.querySelector('.panel .msg'); if (el) { el.className = 'msg ok'; el.textContent = ok ? 'Rapport copié.' : 'Texte sélectionné : copie-le avec ton téléphone.'; } };
+      var fb = function () { if (ta) { ta.focus(); ta.select(); } done(false); };
+      try { navigator.clipboard.writeText(reportText()).then(function () { done(true); }, fb); } catch (err) { fb(); }
+    }
+  });
+
+  document.addEventListener('submit', function (e) {
+    var f = e.target.closest('form[data-form]');
+    if (!f) return;
+    e.preventDefault();
+    var kind = f.dataset.form;
+    var fd = new FormData(f);
+
+    if (kind === 'auth') {
+      act('auth', async function () {
+        var email = S.auth.email.trim(), pw = S.auth.password;
+        S.auth.password = '';
+        if (!email || pw.length < 6) throw new Error('Entre ton e-mail et un mot de passe de 6 caractères minimum.');
+        if (S.authMode === 'signup') {
+          var s = await sb.auth.signUp({ email: email, password: pw });
+          if (s.error) throw s.error;
+          if (!s.data.session) { S.authMode = 'login'; setMsg('auth', 'ok', 'Compte créé. Ouvre le message envoyé à ton e-mail pour le confirmer, puis connecte-toi.'); return; }
+          S.user = s.data.session.user;
+        } else {
+          var l = await sb.auth.signInWithPassword({ email: email, password: pw });
+          if (l.error) throw l.error;
+          S.user = l.data.user;
+        }
+        S.msg.auth = null;
+        await loadCommerce();
+      });
+      return;
+    }
+    if (kind === 'onboard') {
+      act('onboard', async function () {
+        var nom = String(fd.get('nom') || '').trim();
+        if (!nom) throw new Error('Entre le nom de ton commerce.');
+        var r = await sb.rpc('creer_commerce', { p_nom: nom, p_type: String(fd.get('type')) });
+        if (r.error) throw r.error;
+        await loadCommerce();
+      });
+      return;
+    }
+    if (kind === 'addprod') {
+      act('stock', async function () {
+        var nom = String(fd.get('nom') || '').trim();
+        var achat = num(fd.get('achat')), vente = num(fd.get('vente'));
+        var stock = parseInt(fd.get('stock'), 10), seuil = parseInt(fd.get('seuil'), 10);
+        if (!nom || isNaN(achat) || isNaN(vente) || achat < 0 || vente < 0) throw new Error('Entre un nom et des prix valides.');
+        var r = await sb.from('produits').insert({
+          commerce_id: S.commerce.id, nom: nom, categorie: String(fd.get('cat') || '').trim() || null,
+          prix_achat: achat, prix_vente: vente, stock: isNaN(stock) || stock < 0 ? 0 : stock, seuil: isNaN(seuil) || seuil < 0 ? 0 : seuil
+        });
+        if (r.error) throw r.error;
+        await refresh();
+        setMsg('stock', 'ok', nom + ' ajouté au stock.');
+      });
+      return;
+    }
+    if (kind === 'restock') {
+      act('stock', async function () {
+        var q = parseInt(fd.get('qty'), 10);
+        var na = String(fd.get('achat') || '').trim();
+        if (!(q > 0)) throw new Error('Entre une quantité reçue d\'au moins 1.');
+        var r = await sb.rpc('entree_stock', {
+          p_commerce: S.commerce.id, p_produit: String(fd.get('pid')), p_quantite: q,
+          p_prix_achat: na !== '' && !isNaN(num(na)) && num(na) >= 0 ? num(na) : null
+        });
+        if (r.error) throw r.error;
+        await refresh();
+        setMsg('stock', 'ok', 'Entrée de stock enregistrée.');
+      });
+      return;
+    }
+    if (kind === 'pay') {
+      act('dettes', async function () {
+        var solde = Number(fd.get('solde'));
+        var raw = String(fd.get('montant') || '').trim();
+        var m = raw === '' ? r2(solde) : r2(num(raw));
+        if (isNaN(m) || m <= 0) throw new Error('Le montant n\'est pas valide.');
+        if (m > solde + 0.004) throw new Error('Ce client ne doit que ' + fmt(solde) + '.');
+        var r = await sb.rpc('encaisser_dette', { p_commerce: S.commerce.id, p_client: String(fd.get('client')), p_montant: Math.min(m, r2(solde)) });
+        if (r.error) throw r.error;
+        await refresh();
+        setMsg('dettes', 'ok', fmt(m) + ' encaissé.');
+      });
+    }
+  });
+
+  /* ---------- Démarrage ---------- */
+  (async function boot() {
+    try {
+      var r = await sb.auth.getSession();
+      S.user = r.data && r.data.session ? r.data.session.user : null;
+      if (S.user) await loadCommerce();
+    } catch (err) {
+      setMsg('auth', 'err', tr(err && err.message ? err.message : err));
+      S.user = null;
+    }
+    S.loading = false;
+    render();
+  })();
+})();
+</script>
+</body>
+</html>
