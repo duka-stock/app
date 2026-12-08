@@ -100,8 +100,32 @@ textarea { min-height: 190px; resize: vertical; }
     loading: true, user: null, commerce: null, role: null,
     products: [], clients: [], debts: [], recent: [], lines: [], report: null,
     tab: 'dash', cart: [], draft: { pid: '', qty: '1', client: '', paid: '' },
-    auth: { email: '', password: '' }, authMode: 'login', msg: {}, busy: false
+    auth: { email: '', password: '' }, authMode: 'login', msg: {}, busy: false, diag: ''
   };
+
+  async function diagnose() {
+    var out = [];
+    var base = SB_URL + '/auth/v1';
+    out.push('Page : ' + location.origin + ' · en ligne : ' + navigator.onLine);
+    async function probe(label, fn) {
+      try { out.push(label + ' : OK ' + (await fn())); }
+      catch (e) { out.push(label + ' : ECHEC ' + (e && e.name) + ' / ' + (e && e.message)); }
+    }
+    await probe('1. GET, clé dans l\'adresse', async function () {
+      var r = await fetch(base + '/settings?apikey=' + SB_KEY); return r.status;
+    });
+    await probe('2. GET, clé en en-tête', async function () {
+      var r = await fetch(base + '/settings', { headers: { apikey: SB_KEY } }); return r.status;
+    });
+    await probe('3. POST inscription (vide, sans effet)', async function () {
+      var r = await fetch(base + '/signup', { method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ email: '', password: '' }) });
+      return r.status + ' ' + (await r.text()).slice(0, 100);
+    });
+    await probe('4. Bibliothèque supabase (getSession)', async function () {
+      var r = await sb.auth.getSession(); return r.error ? 'erreur ' + r.error.message : 'pas de session';
+    });
+    return out.join('\n');
+  }
 
   function tr(m) {
     m = String(m || '');
@@ -166,6 +190,8 @@ textarea { min-height: 190px; resize: vertical; }
       '<div class="field"><label for="a-pw">Mot de passe (6 caractères minimum)</label><input id="a-pw" data-auth="password" type="password" autocomplete="' + (signup ? 'new-password' : 'current-password') + '" required></div>' +
       '<button class="btn" type="submit">' + (signup ? 'Créer mon compte' : 'Se connecter') + '</button>' +
       msgHtml('auth') +
+      '<button class="link" type="button" data-action="diag">Tester la connexion</button>' +
+      (S.diag ? '<pre style="white-space:pre-wrap;word-break:break-word;font-size:0.8rem;margin:0;user-select:text;-webkit-user-select:text">' + esc(S.diag) + '</pre>' : '') +
       '<p class="sub">' + (signup ? 'Tu as déjà un compte ? ' : 'Pas encore de compte ? ') +
       '<button class="link" type="button" data-action="authmode">' + (signup ? 'Se connecter' : 'Créer un compte') + '</button></p></form>';
   }
@@ -345,6 +371,7 @@ textarea { min-height: 190px; resize: vertical; }
     if (!b) return;
     var a = b.dataset.action;
     if (a === 'tab') { S.tab = b.dataset.tab; render(); return; }
+    if (a === 'diag') { S.diag = 'Test en cours…'; render(); diagnose().then(function (t) { S.diag = t; render(); }); return; }
     if (a === 'authmode') { S.authMode = S.authMode === 'login' ? 'signup' : 'login'; S.msg.auth = null; render(); return; }
     if (a === 'logout') {
       act('auth', async function () {
